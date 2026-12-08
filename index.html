@@ -4,20 +4,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TRI-GONKI 3.0</title>
+<title>TRI-GONKI 4.0</title>
 <style>
 *{box-sizing:border-box;touch-action:manipulation}
 body{margin:0;background:#101722;color:white;text-align:center;font-family:Arial}
 h1{color:#54eaff;font-style:italic}
-button{background:#263b54;color:white;border:1px solid #54eaff;padding:13px 20px;font-size:19px;border-radius:12px;margin:5px}
+button,select{background:#263b54;color:white;border:1px solid #54eaff;border-radius:12px;padding:12px 18px;font-size:18px;margin:5px}
 .main{background:#54eaff;color:#101722;font-weight:bold}
 .menuButton{display:block;width:85%;max-width:320px;margin:12px auto}
 canvas{width:94%;max-width:360px;max-height:58vh;object-fit:contain;border-radius:15px}
 .page{display:none}
-#menu{display:block;padding-top:25px}
-.logo{font-size:90px;margin:25px}
+#menu{display:block;padding-top:20px}
+.logo{font-size:80px;margin:20px}
 #palette{max-width:300px;margin:auto}
-.paint{width:55px;height:55px;border:2px solid white}
+.paint{width:52px;height:52px;border:2px solid white}
 #preview{width:160px;height:220px}
 #info{line-height:1.8}
 </style>
@@ -25,42 +25,51 @@ canvas{width:94%;max-width:360px;max-height:58vh;object-fit:contain;border-radiu
 <body>
 
 <div id="menu" class="page">
-<p>VERSION 3.0</p>
+<p>VERSION 4.0</p>
 <h1>🏁 TRI-GONKI</h1>
 <div class="logo">🏎️</div>
-<button class="main menuButton" onclick="start()">▶ ИГРАТЬ</button>
-<button class="menuButton" onclick="garage()">🏎️ ГАРАЖ</button>
-<button class="menuButton" onclick="records()">🏆 РЕКОРДЫ</button>
-<button class="menuButton" onclick="show('settings')">⚙️ НАСТРОЙКИ</button>
+<button class="main menuButton" onclick="start()" data-t="play"></button>
+<button class="menuButton" onclick="openGarage()" data-t="garage"></button>
+<button class="menuButton" onclick="records()" data-t="records"></button>
+<button class="menuButton" onclick="show('settings')" data-t="settings"></button>
+<select id="lang" onchange="setLang(this.value)">
+<option value="ru">🇷🇺 Русский</option>
+<option value="de">🇩🇪 Deutsch</option>
+<option value="en">🇬🇧 English</option>
+</select>
 </div>
 
 <div id="garage" class="page">
-<h1>🏎️ ГАРАЖ</h1>
+<h1 data-t="garage"></h1>
 <canvas id="preview" width="160" height="220"></canvas>
-<p>Выбери цвет машины</p>
+<div>
+<button onclick="changeCar(-1)">◀</button>
+<span id="carName"></span>
+<button onclick="changeCar(1)">▶</button>
+</div>
+<p data-t="color"></p>
 <div id="palette"></div>
-<p id="selected">Цвет сохранён</p>
-<button onclick="home()">НАЗАД</button>
+<button onclick="home()" data-t="back"></button>
 </div>
 
 <div id="records" class="page">
-<h1>🏆 РЕКОРДЫ</h1>
+<h1 data-t="records"></h1>
 <p id="recordText"></p>
-<button onclick="home()">НАЗАД</button>
+<button onclick="home()" data-t="back"></button>
 </div>
 
 <div id="settings" class="page">
-<h1>⚙️ НАСТРОЙКИ</h1>
-<p id="level">Сложность: нормально</p>
-<button onclick="setLevel(3,'Легко')">Легко</button>
-<button onclick="setLevel(4,'Нормально')">Нормально</button>
-<button onclick="setLevel(6,'Сложно')">Сложно</button>
-<p>Управление: ◀ ▶</p>
-<button onclick="home()">НАЗАД</button>
+<h1 data-t="settings"></h1>
+<p data-t="difficulty"></p>
+<button onclick="setLevel(3)" data-t="easy"></button>
+<button onclick="setLevel(4)" data-t="normal"></button>
+<button onclick="setLevel(6)" data-t="hard"></button>
+<p id="level"></p>
+<button onclick="home()" data-t="back"></button>
 </div>
 
 <div id="gamePage" class="page">
-<h1>🏁 TRI-GONKI</h1>
+<h1>🏁 TRI-GONKI 4.0</h1>
 <div id="info"></div>
 <canvas id="game" width="320" height="440"></canvas>
 <p id="msg"></p>
@@ -68,8 +77,8 @@ canvas{width:94%;max-width:360px;max-height:58vh;object-fit:contain;border-radiu
 <button id="pauseBtn" onclick="pause()">⏸</button>
 <button onclick="move(1)">▶</button>
 <div>
-<button onclick="start()">🔄 Заново</button>
-<button onclick="home()">🏠 Меню</button>
+<button onclick="start()" data-t="restart"></button>
+<button onclick="home()" data-t="menu"></button>
 </div>
 </div>
 
@@ -77,17 +86,79 @@ canvas{width:94%;max-width:360px;max-height:58vh;object-fit:contain;border-radiu
 const $=id=>document.getElementById(id);
 const g=$("game").getContext("2d");
 const p=$("preview").getContext("2d");
+
+const translations={
+ru:{
+play:"▶ ИГРАТЬ",garage:"🏎️ ГАРАЖ",
+records:"🏆 РЕКОРДЫ",settings:"⚙️ НАСТРОЙКИ",
+color:"Цвет машины",back:"НАЗАД",
+difficulty:"Сложность",easy:"Легко",
+normal:"Нормально",hard:"Сложно",
+restart:"🔄 Заново",menu:"🏠 Меню",
+race:"ГОНКА!",pause:"ПАУЗА",
+crash:"💥 Авария!",score:"Очки",
+time:"Время",km:"км/ч",
+cars:["Спорткар","Внедорожник","Классика","Формула-1","Пикап"]
+},
+de:{
+play:"▶ SPIELEN",garage:"🏎️ GARAGE",
+records:"🏆 REKORDE",settings:"⚙️ EINSTELLUNGEN",
+color:"Autofarbe",back:"ZURÜCK",
+difficulty:"Schwierigkeit",easy:"Leicht",
+normal:"Normal",hard:"Schwer",
+restart:"🔄 Neustart",menu:"🏠 Menü",
+race:"LOS!",pause:"PAUSE",
+crash:"💥 Unfall!",score:"Punkte",
+time:"Zeit",km:"km/h",
+cars:["Sportwagen","SUV","Klassiker","Formel 1","Pickup"]
+},
+en:{
+play:"▶ PLAY",garage:"🏎️ GARAGE",
+records:"🏆 RECORDS",settings:"⚙️ SETTINGS",
+color:"Car color",back:"BACK",
+difficulty:"Difficulty",easy:"Easy",
+normal:"Normal",hard:"Hard",
+restart:"🔄 Restart",menu:"🏠 Menu",
+race:"GO!",pause:"PAUSED",
+crash:"💥 Crash!",score:"Score",
+time:"Time",km:"km/h",
+cars:["Sports car","SUV","Classic","Formula 1","Pickup"]
+}
+};
+
+let lang=localStorage.getItem("language")||"ru";
+let playerColor=localStorage.getItem("carColor")||"#00cfff";
+let carType=Number(localStorage.getItem("carType")||0);
+let best=Number(localStorage.getItem("record")||0);
+let bestTime=Number(localStorage.getItem("bestTime")||0);
+let difficulty=Number(localStorage.getItem("difficulty")||4);
+
 let lane=1,score=0,speed=4,road=0,cars=[];
 let timer,running=false,paused=false;
 let elapsed=0,last=0;
-let difficulty=4;
-let best=Number(localStorage.getItem("record")||0);
-let bestTime=Number(localStorage.getItem("bestTime")||0);
-let playerColor=localStorage.getItem("carColor")||"#00cfff";
+
 const colors=["#00cfff","#ff3434","#38dc68","#ffcc00","#aa55ff","#ffffff","#252525","#ff65b5"];
 
+function t(key){
+return translations[lang][key];
+}
+
+function setLang(value){
+lang=value;
+localStorage.setItem("language",lang);
+document.documentElement.lang=lang;
+$("lang").value=lang;
+document.querySelectorAll("[data-t]").forEach(e=>{
+e.textContent=t(e.dataset.t);
+});
+$("carName").textContent=t("cars")[carType];
+showLevel();
+}
+
 function show(id){
-document.querySelectorAll(".page").forEach(e=>e.style.display="none");
+document.querySelectorAll(".page").forEach(e=>{
+e.style.display="none";
+});
 $(id).style.display="block";
 }
 
@@ -97,17 +168,22 @@ running=false;
 show("menu");
 }
 
-function setLevel(n,name){
-difficulty=n;
-$("level").textContent="Сложность: "+name;
+function showLevel(){
+$("level").textContent="✓ "+t(difficulty===3?"easy":difficulty===6?"hard":"normal");
 }
 
-function time(t){
-return String(Math.floor(t/60)).padStart(2,"0")+":"+String(Math.floor(t%60)).padStart(2,"0");
+function setLevel(n){
+difficulty=n;
+localStorage.setItem("difficulty",n);
+showLevel();
+}
+
+function time(n){
+return String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0");
 }
 
 function records(){
-$("recordText").textContent="Очки: "+best+" | Время: "+time(bestTime);
+$("recordText").textContent=t("score")+": "+best+" | "+t("time")+": "+time(bestTime);
 show("records");
 }
 
@@ -118,34 +194,71 @@ ctx.roundRect(x,y,w,h,r);
 ctx.fill();
 }
 
-function car(ctx,x,y,color){
-rect(ctx,x-4,y+8,10,17,3,"#111");
-rect(ctx,x+34,y+8,10,17,3,"#111");
-rect(ctx,x-4,y+45,10,17,3,"#111");
-rect(ctx,x+34,y+45,10,17,3,"#111");
-rect(ctx,x,y,40,70,10,color);
-rect(ctx,x+5,y+15,30,18,5,"#18334c");
-rect(ctx,x+5,y+52,30,9,3,"#18334c");
-rect(ctx,x+3,y+4,10,5,2,"#ffffbc");
-rect(ctx,x+27,y+4,10,5,2,"#ffffbc");
-rect(ctx,x+3,y+64,10,4,2,"#ff2222");
-rect(ctx,x+27,y+64,10,4,2,"#ff2222");
-rect(ctx,x+18,y+34,4,16,1,"#ffffff88");
+function car(ctx,x,y,color,type){
+ctx.save();
+ctx.translate(x,y);
+
+let width=[40,46,36,24,44][type];
+let left=(40-width)/2;
+
+rect(ctx,left-5,8,11,18,3,"#111");
+rect(ctx,left+width-6,8,11,18,3,"#111");
+rect(ctx,left-5,45,11,18,3,"#111");
+rect(ctx,left+width-6,45,11,18,3,"#111");
+
+rect(ctx,left,0,width,70,type===0?10:4,color);
+
+if(type===3){
+rect(ctx,-7,3,54,9,2,color);
+rect(ctx,-9,59,58,8,2,color);
+rect(ctx,12,24,16,24,7,"#182c40");
+rect(ctx,17,28,6,10,3,"#eeeeee");
+}else{
+rect(ctx,left+5,14,width-10,17,4,"#18334c");
+
+if(type===4){
+rect(ctx,left+5,36,width-10,27,2,"#222222");
+}else{
+rect(ctx,left+5,49,width-10,12,3,"#18334c");
+}
+
+if(type===0){
+rect(ctx,17,33,6,15,2,"#ffffff88");
+rect(ctx,-2,64,44,5,2,"#222222");
+}
+
+if(type===1){
+rect(ctx,left+6,30,4,18,2,"#222222");
+rect(ctx,left+width-10,30,4,18,2,"#222222");
+}
+
+rect(ctx,left+3,4,8,5,2,"#ffffbc");
+rect(ctx,left+width-11,4,8,5,2,"#ffffbc");
+rect(ctx,left+3,64,8,4,2,"#ff2222");
+rect(ctx,left+width-11,64,8,4,2,"#ff2222");
+}
+ctx.restore();
 }
 
 function preview(){
-p.clearRect(0,0,160,220);
 p.fillStyle="#293749";
 p.fillRect(0,0,160,220);
 p.save();
 p.translate(30,22);
 p.scale(2.5,2.5);
-car(p,0,0,playerColor);
+car(p,0,0,playerColor,carType);
 p.restore();
+$("carName").textContent=t("cars")[carType];
 }
 
-function garage(){
+function openGarage(){
 show("garage");
+preview();
+}
+
+function changeCar(d){
+carType=(carType+d+5)%5;
+localStorage.setItem("carType",carType);
 preview();
 }
 
@@ -178,24 +291,30 @@ g.fillStyle="#347a42";
 g.fillRect(0,0,320,440);
 g.fillStyle="#30343b";
 g.fillRect(40,0,240,440);
+
 for(let y=-80;y<480;y+=40){
 let a=y+road%80;
 g.fillStyle=y%80===0?"white":"#dc3434";
 g.fillRect(32,a,8,40);
 g.fillRect(280,a,8,40);
 }
+
 g.fillStyle="#bbbbbb";
 for(let y=-60;y<440;y+=60){
 g.fillRect(119,y+road%60,3,30);
 g.fillRect(199,y+road%60,3,30);
 }
+
 for(let y=-100;y<480;y+=100){
 tree(15,y+road%100);
 tree(305,y+road%100);
 }
-for(let a of cars)
-car(g,60+a.lane*80,a.y,a.color);
-car(g,60+lane*80,355,playerColor);
+
+for(let a of cars){
+car(g,60+a.lane*80,a.y,a.color,a.type);
+}
+
+car(g,60+lane*80,355,playerColor,carType);
 }
 
 function move(d){
@@ -205,7 +324,7 @@ draw();
 }
 
 function update(){
-$("info").textContent="🏆 "+score+" | ⏱ "+time(elapsed)+" | "+Math.round(speed*25)+" км/ч";
+$("info").textContent="🏆 "+score+" | ⏱ "+time(elapsed)+" | "+Math.round(speed*25)+" "+t("km");
 }
 
 function pause(){
@@ -213,7 +332,7 @@ if(!running)return;
 paused=!paused;
 last=performance.now();
 $("pauseBtn").textContent=paused?"▶":"⏸";
-$("msg").textContent=paused?"ПАУЗА":"ГОНКА!";
+$("msg").textContent=paused?t("pause"):t("race");
 }
 
 function finish(){
@@ -223,7 +342,7 @@ best=Math.max(best,score);
 bestTime=Math.max(bestTime,elapsed);
 localStorage.setItem("record",best);
 localStorage.setItem("bestTime",bestTime);
-$("msg").textContent="💥 Авария! Время: "+time(elapsed);
+$("msg").textContent=t("crash")+" "+time(elapsed);
 update();
 draw();
 g.fillStyle="#ff222255";
@@ -243,29 +362,35 @@ running=true;
 paused=false;
 last=performance.now();
 $("pauseBtn").textContent="⏸";
-$("msg").textContent="ГОНКА!";
+$("msg").textContent=t("race");
 update();
 draw();
+
 timer=setInterval(()=>{
 if(!running||paused)return;
+
 let now=performance.now();
 elapsed+=(now-last)/1000;
 last=now;
 road+=speed;
-if(Math.random()<0.035 && cars.every(a=>a.y>100)){
+
+if(Math.random()<0.035&&cars.every(a=>a.y>100)){
 cars.push({
 lane:Math.floor(Math.random()*3),
 y:-75,
-color:colors[Math.floor(Math.random()*colors.length)]
+color:colors[Math.floor(Math.random()*8)],
+type:Math.floor(Math.random()*5)
 });
 }
+
 for(let a of cars){
 a.y+=speed;
-if(a.lane===lane&&a.y+65>355&&a.y<425){
+if(a.lane===lane&&a.y+70>355&&a.y<425){
 finish();
 return;
 }
 }
+
 cars=cars.filter(a=>{
 if(a.y>440){
 score++;
@@ -274,6 +399,7 @@ return false;
 }
 return true;
 });
+
 update();
 draw();
 },20);
@@ -287,6 +413,9 @@ e.preventDefault();
 pause();
 }
 });
+
+setLang(lang);
 </script>
 </body>
-</html>
+  </html>
+  

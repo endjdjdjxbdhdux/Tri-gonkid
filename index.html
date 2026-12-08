@@ -1,64 +1,129 @@
-
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TRI-GONKI</title>
+<title>TRI-GONKI 2.0</title>
 <style>
-body{background:#101820;color:white;text-align:center;font-family:Arial}
-canvas{width:90%;max-width:320px}
-button{padding:18px;font-size:22px;border-radius:12px;background:lime;border:0;margin:5px}
+*{box-sizing:border-box;touch-action:manipulation}
+body{margin:0;background:#101722;color:white;font-family:Arial;text-align:center}
+h1{color:#54eaff;font-style:italic;margin:12px}
+canvas{width:94%;max-width:360px;max-height:65vh;object-fit:contain;border-radius:15px}
+button{background:#263b54;color:white;border:1px solid #54eaff;padding:15px 24px;font-size:23px;border-radius:14px;margin:5px}
+#start{background:#54eaff;color:#101722;font-weight:bold}
 </style>
-<h1>🏁 TRI-GONKI</h1>
-<p id="score">Очки: 0</p>
-<canvas id="game" width="300" height="400"></canvas>
-<br>
+<h1>🏁 TRI-GONKI 2.0</h1>
+<p id="info">Очки: 0</p>
+<canvas id="game" width="320" height="440"></canvas>
+<p id="msg">Готов к гонке?</p>
 <button onclick="move(-1)">◀</button>
-<button onclick="start()">СТАРТ</button>
+<button id="start" onclick="start()">СТАРТ</button>
 <button onclick="move(1)">▶</button>
 <script>
-let c=document.getElementById("game");
-let g=c.getContext("2d");
-let x=1,cars=[],score=0,timer,speed=4;
-function draw(){
-g.fillStyle="#333";
-g.fillRect(0,0,300,400);
-g.strokeStyle="white";
-g.setLineDash([20,20]);
-for(let i=1;i<3;i++){
+const c=document.getElementById("game");
+const g=c.getContext("2d");
+let lane=1,score=0,speed=4,road=0,cars=[],timer;
+let best=Number(localStorage.getItem("record")||0);
+let colors=["#ff3333","#ffbb00","#aa66ff","#eeeeee"];
+function rect(x,y,w,h,r,color){
+g.fillStyle=color;
 g.beginPath();
-g.moveTo(i*100,0);
-g.lineTo(i*100,400);
-g.stroke();
+g.roundRect(x,y,w,h,r);
+g.fill();
 }
-g.fillStyle="cyan";
-g.fillRect(x*100+25,325,50,60);
-g.fillStyle="red";
+function car(x,y,color){
+rect(x-3,y+8,9,17,3,"#111");
+rect(x+34,y+8,9,17,3,"#111");
+rect(x-3,y+45,9,17,3,"#111");
+rect(x+34,y+45,9,17,3,"#111");
+rect(x,y,40,70,10,color);
+rect(x+5,y+5,30,8,4,color);
+rect(x+5,y+15,30,18,5,"#18334c");
+rect(x+7,y+35,26,15,3,color);
+rect(x+5,y+52,30,9,3,"#18334c");
+rect(x+3,y+4,10,5,2,"#ffffbc");
+rect(x+27,y+4,10,5,2,"#ffffbc");
+rect(x+3,y+64,10,4,2,"#ff2222");
+rect(x+27,y+64,10,4,2,"#ff2222");
+rect(x+18,y+34,4,16,1,"#ffffff88");
+}
+function tree(x,y){
+rect(x-3,y,6,20,2,"#725136");
+g.fillStyle="#164c28";
+g.beginPath();
+g.arc(x,y,15,0,Math.PI*2);
+g.fill();
+g.fillStyle="#3d9550";
+g.beginPath();
+g.arc(x-4,y-5,10,0,Math.PI*2);
+g.fill();
+}
+function draw(){
+g.fillStyle="#347a42";
+g.fillRect(0,0,320,440);
+g.fillStyle="#30343b";
+g.fillRect(40,0,240,440);
+for(let y=-80;y<480;y+=40){
+let a=y+road%80;
+g.fillStyle=y%80===0?"#eeeeee":"#dc3434";
+g.fillRect(32,a,8,40);
+g.fillRect(280,a,8,40);
+}
+g.fillStyle="#bbbbbb";
+for(let y=-60;y<440;y+=60){
+g.fillRect(119,y+road%60,3,30);
+g.fillRect(199,y+road%60,3,30);
+}
+for(let y=-100;y<480;y+=100){
+tree(15,y+road%100);
+tree(305,y+road%100);
+}
 for(let a of cars)
-g.fillRect(a.x*100+25,a.y,50,60);
+car(60+a.lane*80,a.y,a.color);
+car(60+lane*80,355,"#00cfff");
 }
 function move(d){
-x=Math.max(0,Math.min(2,x+d));
+lane=Math.max(0,Math.min(2,lane+d));
 draw();
 }
 function start(){
 clearInterval(timer);
-cars=[];score=0;x=1;speed=4;
+cars=[];
+score=0;
+lane=1;
+speed=4;
+document.getElementById("msg").textContent="ГОНКА НАЧАЛАСЬ!";
 timer=setInterval(()=>{
-if(Math.random()<0.025)
-cars.push({x:Math.floor(Math.random()*3),y:-60});
+road+=speed;
+if(Math.random()<0.035 && cars.every(a=>a.y>100)){
+cars.push({
+lane:Math.floor(Math.random()*3),
+y:-75,
+color:colors[Math.floor(Math.random()*4)]
+});
+}
 for(let a of cars){
 a.y+=speed;
-if(a.x===x && a.y+60>325 && a.y<385){
+if(a.lane===lane && a.y+65>355 && a.y<425){
 clearInterval(timer);
-alert("Авария! Очки: "+score);
+best=Math.max(best,score);
+localStorage.setItem("record",best);
+document.getElementById("msg").textContent="💥 Авария! Рекорд: "+best;
+document.getElementById("start").textContent="ЗАНОВО";
+draw();
+g.fillStyle="#ff222255";
+g.fillRect(0,0,320,440);
+return;
 }
 }
 cars=cars.filter(a=>{
-if(a.y>400){score++;speed+=0.1;return false;}
+if(a.y>440){
+score++;
+speed+=0.18;
+return false;
+}
 return true;
 });
-document.getElementById("score").textContent="Очки: "+score;
+document.getElementById("info").textContent="🏆 "+score+" | Рекорд: "+best+" | "+Math.round(speed*25)+" км/ч";
 draw();
 },20);
 }
@@ -68,4 +133,4 @@ if(e.key==="ArrowRight")move(1);
 };
 draw();
 </script>
-</html>
+  </html>

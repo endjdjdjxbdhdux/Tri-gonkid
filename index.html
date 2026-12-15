@@ -1347,8 +1347,89 @@ b.style.borderColor='#ff5555';
 choices.appendChild(b);
 });
 
-launch("6.0");
-// END PART 9
-</script>
-</html>
-<!-- END TRI-GONKI 6.0 -->
+
+versions["7.0"]=versions["6.0"]
+.replaceAll("6.0","7.0")
+.replace(
+"...read('triGonki6final',{})",
+"...read('triGonki6final',{}),...read('triGonki7final',{})"
+)
+.replace(
+"localStorage.setItem('triGonki6final'",
+"localStorage.setItem('triGonki7final'"
+)
+.replace(
+"S.pedals=this.checked;persist()",
+"S.pedals=this.checked;syncPolice();persist()"
+)
+.replace(
+"$('police').checked=S.police;",
+`function syncPolice(){
+if(!S.pedals)S.police=false;
+$('police').disabled=!S.pedals;
+$('police').checked=S.police;
+}
+syncPolice();`
+)
+.replaceAll(
+"if(S.police){",
+"if(S.police&&S.pedals){"
+)
+.replace(
+"S.coins+=S.police?2:1;",
+"S.coins+=S.police&&S.pedals?2:1;"
+)
+.replace(
+"let policeGap=100,raf=0,last=0;",
+"let policeGap=100,raf=0,last=0;let trafficClock=0;"
+)
+.replace(
+"nextSpawn=170;",
+"nextSpawn=170;trafficClock=0;"
+)
+.replace(
+"if(dist>=nextSpawn){",
+`trafficClock+=dt;
+if(trafficClock>1.3){
+trafficClock=0;
+let otherSpeed=75+Math.random()*65;`
+)
+.replace(
+"y:-68,",
+`y:speed>=otherSpeed?-68:H+8,
+velocity:otherSpeed,
+wasAhead:speed>=otherSpeed,`
+)
+.replace(
+"a.y+=travel;",
+`a.y+=(speed-a.velocity)*dt;
+if(a.y+64<PY)a.wasAhead=true;`
+)
+.replace(
+"if(a.y>H){",
+`if(a.y < -150)return false;
+if(a.y>H+70){
+if(!a.wasAhead)return false;`
+)
+.replace(
+"speed<30?-9:boostLeft>0?16:speed>170?3:-2",
+"speed<50?-24:boostLeft>0?18:speed>330?2:-9"
+)
+.replace(
+"let yy=PY+68+policeGap*.45;",
+"let yy=PY+55+policeGap*.35;"
+);
+
+order.unshift("7.0");
+descriptions["7.0"]="Traffic & Police Update";
+
+let newVersion=document.createElement('button');
+newVersion.textContent="▶ 7.0 — Traffic & Police Update";
+newVersion.style.background='#54eaff';
+newVersion.style.color='#101722';
+newVersion.onclick=()=>launch("7.0");
+choices.prepend(newVersion);
+
+launch("7.0");
+// END UPDATE 7.0
+  
